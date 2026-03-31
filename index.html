@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoneyFlow — ระบบบริหารการเงินส่วนตัว</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #f0f4ff;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-input: #f8faff;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --border-focus: #6366f1;
+      --accent: #6366f1;
+      --accent-light: #e0e7ff;
+      --accent-dark: #4338ca;
+      --income: #10b981;
+      --income-light: #d1fae5;
+      --expense: #f43f5e;
+      --expense-light: #ffe4e6;
+      --warning: #f59e0b;
+      --warning-light: #fef3c7;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.05);
+      --shadow-lg: 0 10px 40px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.06);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+    [data-theme="dark"] {
+      --bg-primary: #0b0f1a;
+      --bg-secondary: #111827;
+      --bg-card: #1a2235;
+      --bg-input: #111827;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #475569;
+      --border: #1e293b;
+      --border-focus: #818cf8;
+      --accent: #818cf8;
+      --accent-light: #1e1b4b;
+      --accent-dark: #6366f1;
+      --income: #34d399;
+      --income-light: #064e3b;
+      --expense: #fb7185;
+      --expense-light: #4c0519;
+      --warning: #fbbf24;
+      --warning-light: #451a03;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+      --shadow-lg: 0 10px 40px rgba(0,0,0,0.5);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      transition: background 0.3s ease, color 0.3s ease;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    /* ─── HEADER ─── */
+    .header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 0 1rem;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* ─── DARK MODE TOGGLE ─── */
+    .toggle-btn {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      transition: all 0.2s ease;
+    }
+    .toggle-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+
+    /* ─── NAV TABS ─── */
+    .nav-tabs {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-top: 1.5rem;
+      padding-bottom: 0;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      padding: 10px 20px;
+      border-radius: 12px 12px 0 0;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .nav-tab:hover { color: var(--accent); background: var(--accent-light); }
+    .nav-tab.active {
+      color: var(--accent);
+      background: var(--bg-card);
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-tab .tab-icon { margin-right: 6px; }
+
+    /* ─── MAIN CONTENT ─── */
+    .main-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1rem 2rem;
+    }
+    .tab-content { display: none; animation: fadeUp 0.3s ease; }
+    .tab-content.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── CARD ─── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 1.5rem;
+      transition: box-shadow 0.2s ease;
+    }
+    .card:hover { box-shadow: var(--shadow-lg); }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .icon-badge {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+    }
+
+    /* ─── STAT CARDS ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+    .stat-card {
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+    .stat-card.income-card {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+    }
+    .stat-card.expense-card {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: white;
+    }
+    .stat-card.balance-card {
+      background: linear-gradient(135deg, #6366f1, #4338ca);
+      color: white;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: -20px; right: -20px;
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      bottom: -30px; right: 20px;
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0.85;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .stat-icon {
+      position: absolute;
+      top: 1.25rem; right: 1.5rem;
+      font-size: 1.5rem;
+      opacity: 0.5;
+    }
+
+    /* ─── FORM ─── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-input, .form-select {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.95rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      outline: none;
+      width: 100%;
+    }
+    .form-input:focus, .form-select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    }
+    .form-input::placeholder { color: var(--text-muted); }
+
+    /* ─── RADIO TYPE ─── */
+    .type-radio { display: flex; gap: 8px; }
+    .type-option {
+      flex: 1;
+      position: relative;
+    }
+    .type-option input { display: none; }
+    .type-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+    .type-option input[value="income"]:checked + .type-label {
+      border-color: var(--income);
+      background: var(--income-light);
+      color: var(--income);
+    }
+    .type-option input[value="expense"]:checked + .type-label {
+      border-color: var(--expense);
+      background: var(--expense-light);
+      color: var(--expense);
+    }
+    .type-label:hover { border-color: var(--border-focus); }
+
+    /* ─── BTN ─── */
+    .btn {
+      padding: 11px 22px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: white;
+      box-shadow: 0 4px 12px rgba(99,102,241,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,102,241,0.4); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-danger {
+      background: var(--expense-light);
+      color: var(--expense);
+      font-size: 0.82rem;
+      padding: 5px 10px;
+    }
+    .btn-danger:hover { background: var(--expense); color: white; }
+    .btn-success {
+      background: linear-gradient(135deg, var(--income), #059669);
+      color: white;
+      box-shadow: 0 4px 12px rgba(16,185,129,0.3);
+    }
+    .btn-success:hover { transform: translateY(-1px); }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* ─── TABLE ─── */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    thead { background: var(--bg-input); }
+    thead th {
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-top: 1px solid var(--border);
+      transition: background 0.15s ease;
+    }
+    tbody tr:hover { background: var(--bg-input); }
+    tbody td {
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    .amount-income { color: var(--income); font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+    .amount-expense { color: var(--expense); font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+
+    /* ─── BADGE ─── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-income { background: var(--income-light); color: var(--income); }
+    .badge-expense { background: var(--expense-light); color: var(--expense); }
+
+    /* ─── CATEGORY TAG ─── */
+    .cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    /* ─── EMPTY STATE ─── */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+    .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .empty-state p { font-size: 0.95rem; }
+
+    /* ─── CHARTS ─── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-container { position: relative; height: 280px; }
+
+    /* ─── BUDGET ─── */
+    .budget-section { margin-top: 1.5rem; }
+    .budget-form {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .budget-form .form-group { flex: 1; min-width: 160px; }
+    .budget-progress-wrap {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .budget-item { padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-input); }
+    .budget-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+    .budget-item-name { font-weight: 700; font-size: 0.95rem; }
+    .budget-item-amounts { font-size: 0.82rem; color: var(--text-secondary); font-family: 'IBM Plex Mono', monospace; }
+    .progress-bar-track {
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    }
+    .progress-bar-fill.safe { background: linear-gradient(90deg, var(--income), #34d399); }
+    .progress-bar-fill.warning { background: linear-gradient(90deg, var(--warning), #f97316); }
+    .progress-bar-fill.danger { background: linear-gradient(90deg, var(--expense), #dc2626); }
+    .budget-status { font-size: 0.8rem; font-weight: 600; margin-top: 5px; }
+    .budget-status.safe { color: var(--income); }
+    .budget-status.warning { color: var(--warning); }
+    .budget-status.danger { color: var(--expense); }
+
+    /* ─── ALERT ─── */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      animation: fadeUp 0.3s ease;
+    }
+    .alert-danger { background: var(--expense-light); color: var(--expense); border: 1px solid var(--expense); }
+    .alert-success { background: var(--income-light); color: var(--income); border: 1px solid var(--income); }
+    .alert-warning { background: var(--warning-light); color: var(--warning); border: 1px solid var(--warning); }
+    .alert-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+
+    /* ─── MODAL / POPUP ─── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.show { display: flex; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      padding: 2rem;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      animation: scaleIn 0.25s ease;
+    }
+    @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .modal-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--expense); }
+    .modal-msg { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.5rem; line-height: 1.7; }
+    .modal-close {
+      padding: 10px 28px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--expense);
+      color: white;
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    /* ─── FILTER BAR ─── */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 99px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+    .filter-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+    /* ─── MONTH SELECTOR ─── */
+    .month-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 99px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* ─── RESPONSIVE LAYOUT ─── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 1rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    /* ─── SECTION GAP ─── */
+    .section { margin-top: 1.5rem; }
+
+    /* ─── SCROLLING NOTICE ─── */
+    .scroll-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    /* ─── MONTH BADGE ─── */
+    .month-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 99px;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+
+    /* ─── TOAST ─── */
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 999;
+    }
+    .toast {
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.88rem;
+      font-weight: 600;
+      animation: slideInRight 0.3s ease;
+      min-width: 220px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    @keyframes slideInRight { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast-success { border-left: 4px solid var(--income); }
+    .toast-error { border-left: 4px solid var(--expense); }
+    .toast-warning { border-left: 4px solid var(--warning); }
+
+    /* ─── TOP SPENDING SUMMARY ─── */
+    .spending-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 1rem;
+    }
+    .spending-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .spending-cat {
+      width: 100px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .spending-bar-wrap {
+      flex: 1;
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .spending-bar {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-dark));
+    }
+    .spending-pct {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 38px;
+      text-align: right;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* ─── RESPONSIVE FIXES ─── */
+    @media (max-width: 480px) {
+      .stat-value { font-size: 1.25rem; }
+      .card { padding: 1rem; }
+      .nav-tab { padding: 8px 14px; font-size: 0.82rem; }
+    }
+
+    /* ─── SUMMARY NUMBERS ─── */
+    .mono { font-family: 'IBM Plex Mono', monospace; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">💰</div>
+      MoneyFlow
+    </div>
+    <div class="header-actions">
+      <button class="toggle-btn" onclick="toggleDark()" id="darkToggle" title="สลับ Dark Mode">🌙</button>
+    </div>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<div style="background: var(--bg-secondary); border-bottom: 1px solid var(--border);">
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('dashboard')" id="tab-dashboard"><span class="tab-icon">📊</span>ภาพรวม</button>
+    <button class="nav-tab" onclick="switchTab('transactions')" id="tab-transactions"><span class="tab-icon">📝</span>รายการ</button>
+    <button class="nav-tab" onclick="switchTab('charts')" id="tab-charts"><span class="tab-icon">📈</span>กราฟ</button>
+    <button class="nav-tab" onclick="switchTab('budget')" id="tab-budget"><span class="tab-icon">🎯</span>งบประมาณ</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-wrap" style="padding-top:1.5rem;">
+
+  <!-- ── TAB: DASHBOARD ── -->
+  <div class="tab-content active" id="content-dashboard">
+
+    <!-- Alert zone -->
+    <div id="alertZone"></div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card income-card">
+        <div class="stat-label">💚 รายรับรวม</div>
+        <div class="stat-value" id="totalIncomeDisplay">฿0</div>
+        <div class="stat-icon">📥</div>
+      </div>
+      <div class="stat-card expense-card">
+        <div class="stat-label">❤️ รายจ่ายรวม</div>
+        <div class="stat-value" id="totalExpenseDisplay">฿0</div>
+        <div class="stat-icon">📤</div>
+      </div>
+      <div class="stat-card balance-card">
+        <div class="stat-label">💜 เงินคงเหลือ</div>
+        <div class="stat-value" id="balanceDisplay">฿0</div>
+        <div class="stat-icon">💎</div>
+      </div>
+    </div>
+
+    <!-- Recent + category summary -->
+    <div class="two-col">
+      <!-- Recent transactions -->
+      <div class="card">
+        <div class="card-title">
+          <div class="icon-badge" style="background:var(--accent-light);">🕐</div>
+          รายการล่าสุด
+        </div>
+        <div id="recentList">
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <p>ยังไม่มีรายการ</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category spending summary -->
+      <div class="card">
+        <div class="card-title">
+          <div class="icon-badge" style="background:var(--expense-light);">🗂️</div>
+          สัดส่วนรายจ่ายตามหมวดหมู่
+        </div>
+        <div id="categorySummary">
+          <div class="empty-state">
+            <div class="empty-icon">📂</div>
+            <p>ยังไม่มีข้อมูล</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: TRANSACTIONS ── -->
+  <div class="tab-content" id="content-transactions">
+
+    <!-- Add Form -->
+    <div class="card">
+      <div class="card-title">
+        <div class="icon-badge" style="background:var(--accent-light);">➕</div>
+        เพิ่มรายการใหม่
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">วันที่</label>
+          <input type="date" class="form-input" id="inputDate" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">จำนวนเงิน (บาท)</label>
+          <input type="number" class="form-input" id="inputAmount" placeholder="0.00" min="0" step="0.01" />
+        </div>
+        <div class="form-group full">
+          <label class="form-label">รายละเอียด</label>
+          <input type="text" class="form-input" id="inputDesc" placeholder="เช่น ค่าอาหารกลางวัน" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">ประเภท</label>
+          <div class="type-radio">
+            <label class="type-option">
+              <input type="radio" name="typeRadio" value="income" id="radioIncome" />
+              <span class="type-label">💚 รายรับ</span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="typeRadio" value="expense" id="radioExpense" checked />
+              <span class="type-label">❤️ รายจ่าย</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">หมวดหมู่</label>
+          <select class="form-select" id="inputCategory">
+            <option value="อาหาร">🍔 อาหาร</option>
+            <option value="การเดินทาง">🚗 การเดินทาง</option>
+            <option value="ที่พัก">🏠 ที่พัก</option>
+            <option value="เสื้อผ้า">👗 เสื้อผ้า</option>
+            <option value="สุขภาพ">💊 สุขภาพ</option>
+            <option value="บันเทิง">🎮 บันเทิง</option>
+            <option value="การศึกษา">📚 การศึกษา</option>
+            <option value="เงินเดือน">💼 เงินเดือน</option>
+            <option value="โบนัส">🎁 โบนัส</option>
+            <option value="อื่นๆ">📌 อื่นๆ</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:1.25rem;">
+        <button class="btn btn-primary btn-full" onclick="addItem()">
+          ➕ เพิ่มรายการ
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter + Table -->
+    <div class="card section">
+      <div class="card-title" style="margin-bottom:0.75rem;">
+        <div class="icon-badge" style="background:var(--income-light);">📋</div>
+        รายการทั้งหมด
+        <span class="mono" style="font-size:0.8rem;color:var(--text-muted);margin-left:auto;" id="txCount"></span>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('all', this)">ทั้งหมด</button>
+        <button class="filter-btn" onclick="setFilter('income', this)">💚 รายรับ</button>
+        <button class="filter-btn" onclick="setFilter('expense', this)">❤️ รายจ่าย</button>
+      </div>
+
+      <div class="scroll-hint">↔️ เลื่อนซ้าย–ขวาเพื่อดูข้อมูล</div>
+      <div class="table-wrap">
+        <table id="txTable">
+          <thead>
+            <tr>
+              <th>วันที่</th>
+              <th>รายละเอียด</th>
+              <th>หมวดหมู่</th>
+              <th>ประเภท</th>
+              <th style="text-align:right;">จำนวนเงิน</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txBody">
+            <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📭</div><p>ยังไม่มีรายการ</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: CHARTS ── -->
+  <div class="tab-content" id="content-charts">
+    <div class="card">
+      <div class="card-title">
+        <div class="icon-badge" style="background:var(--accent-light);">📊</div>
+        เลือกช่วงเวลา
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="setChartPeriod('all', this)">ทั้งหมด</button>
+        <button class="filter-btn" onclick="setChartPeriod('month', this)">เดือนนี้</button>
+        <button class="filter-btn" onclick="setChartPeriod('year', this)">ปีนี้</button>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-title">
+          <div class="icon-badge" style="background:var(--income-light);">📊</div>
+          รายรับ vs รายจ่าย รายเดือน
+        </div>
+        <div class="chart-container">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <div class="icon-badge" style="background:var(--expense-light);">🥧</div>
+          สัดส่วนหมวดหมู่รายจ่าย
+        </div>
+        <div class="chart-container">
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: BUDGET ── -->
+  <div class="tab-content" id="content-budget">
+    <div class="card">
+      <div class="card-title">
+        <div class="icon-badge" style="background:var(--warning-light);">🎯</div>
+        ตั้งงบประมาณรายเดือน
+      </div>
+      <div class="budget-form">
+        <div class="form-group">
+          <label class="form-label">หมวดหมู่</label>
+          <select class="form-select" id="budgetCategory">
+            <option value="อาหาร">🍔 อาหาร</option>
+            <option value="การเดินทาง">🚗 การเดินทาง</option>
+            <option value="ที่พัก">🏠 ที่พัก</option>
+            <option value="เสื้อผ้า">👗 เสื้อผ้า</option>
+            <option value="สุขภาพ">💊 สุขภาพ</option>
+            <option value="บันเทิง">🎮 บันเทิง</option>
+            <option value="การศึกษา">📚 การศึกษา</option>
+            <option value="อื่นๆ">📌 อื่นๆ</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">งบประมาณ (บาท/เดือน)</label>
+          <input type="number" class="form-input" id="budgetAmount" placeholder="1000" min="0" step="1" />
+        </div>
+        <div class="form-group" style="flex:none;">
+          <label class="form-label">&nbsp;</label>
+          <button class="btn btn-success" onclick="saveBudget()">💾 บันทึก</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section" id="budgetProgressSection">
+      <div class="card-title">
+        <div class="icon-badge" style="background:var(--accent-light);">📉</div>
+        สถานะงบประมาณเดือนนี้
+        <span class="month-badge" id="currentMonthBadge"></span>
+      </div>
+      <div id="budgetAlerts"></div>
+      <div class="budget-progress-wrap" id="budgetProgressWrap">
+        <div class="empty-state">
+          <div class="empty-icon">🎯</div>
+          <p>ยังไม่ได้ตั้งงบประมาณ</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="budgetModal">
+  <div class="modal">
+    <div class="modal-icon">🚨</div>
+    <div class="modal-title" id="modalTitle">ใช้เงินเกินงบ!</div>
+    <div class="modal-msg" id="modalMsg">คุณใช้จ่ายเกินงบประมาณที่ตั้งไว้</div>
+    <button class="modal-close" onclick="closeModal()">รับทราบ</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════════
+let transactions = JSON.parse(localStorage.getItem('mf_transactions') || '[]');
+let budgets      = JSON.parse(localStorage.getItem('mf_budgets')      || '{}');
+let darkMode     = localStorage.getItem('mf_dark') === 'true';
+let txFilter     = 'all';
+let chartPeriod  = 'all';
+let barChartInst = null;
+let pieChartInst = null;
+
+// ═══════════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════════
+function init() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('inputDate').value = today;
+
+  if (darkMode) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('darkToggle').textContent = '☀️';
+  }
+
+  updateMonthBadge();
+  render();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  DARK MODE
+// ═══════════════════════════════════════════════════════════════════
+function toggleDark() {
+  darkMode = !darkMode;
+  document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+  document.getElementById('darkToggle').textContent = darkMode ? '☀️' : '🌙';
+  localStorage.setItem('mf_dark', darkMode);
+  if (barChartInst || pieChartInst) setTimeout(renderCharts, 100);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  TAB SWITCHING
+// ═══════════════════════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('content-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'charts') setTimeout(renderCharts, 80);
+  if (name === 'budget') renderBudget();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  ADD ITEM
+// ═══════════════════════════════════════════════════════════════════
+function addItem() {
+  const date     = document.getElementById('inputDate').value;
+  const amount   = parseFloat(document.getElementById('inputAmount').value);
+  const desc     = document.getElementById('inputDesc').value.trim();
+  const type     = document.querySelector('input[name="typeRadio"]:checked').value;
+  const category = document.getElementById('inputCategory').value;
+
+  if (!date)                    { showToast('กรุณาเลือกวันที่', 'error'); return; }
+  if (!desc)                    { showToast('กรุณาระบุรายละเอียด', 'error'); return; }
+  if (!amount || amount <= 0)   { showToast('กรุณาระบุจำนวนเงินที่ถูกต้อง', 'error'); return; }
+
+  const item = {
+    id: Date.now(),
+    date,
+    amount,
+    desc,
+    type,
+    category
+  };
+
+  transactions.unshift(item);
+  saveTransactions();
+  render();
+  renderCharts();
+  checkBudgetAlert(item);
+
+  // Reset form
+  document.getElementById('inputAmount').value = '';
+  document.getElementById('inputDesc').value   = '';
+
+  showToast(type === 'income' ? '✅ เพิ่มรายรับสำเร็จ' : '✅ เพิ่มรายจ่ายสำเร็จ', 'success');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  REMOVE ITEM
+// ═══════════════════════════════════════════════════════════════════
+function removeItem(id) {
+  if (!confirm('ยืนยันลบรายการนี้?')) return;
+  transactions = transactions.filter(t => t.id !== id);
+  saveTransactions();
+  render();
+  renderCharts();
+  renderBudget();
+  showToast('🗑️ ลบรายการแล้ว', 'warning');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SAVE TRANSACTIONS
+// ═══════════════════════════════════════════════════════════════════
+function saveTransactions() {
+  localStorage.setItem('mf_transactions', JSON.stringify(transactions));
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SAVE BUDGET
+// ═══════════════════════════════════════════════════════════════════
+function saveBudget() {
+  const cat    = document.getElementById('budgetCategory').value;
+  const amount = parseFloat(document.getElementById('budgetAmount').value);
+  if (!amount || amount <= 0) { showToast('กรุณาระบุงบประมาณ', 'error'); return; }
+  budgets[cat] = amount;
+  localStorage.setItem('mf_budgets', JSON.stringify(budgets));
+  document.getElementById('budgetAmount').value = '';
+  renderBudget();
+  showToast('💾 บันทึกงบประมาณ ' + cat + ' สำเร็จ', 'success');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER — MAIN
+// ═══════════════════════════════════════════════════════════════════
+function render() {
+  renderStats();
+  renderRecentList();
+  renderCategorySummary();
+  renderTxTable();
+  renderBudget();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER — STATS
+// ═══════════════════════════════════════════════════════════════════
+function renderStats() {
+  const totalIncome  = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const totalExpense = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const balance      = totalIncome - totalExpense;
+
+  document.getElementById('totalIncomeDisplay').textContent  = fmt(totalIncome);
+  document.getElementById('totalExpenseDisplay').textContent = fmt(totalExpense);
+  document.getElementById('balanceDisplay').textContent      = fmt(balance);
+
+  // Alert zone
+  renderAlertZone(totalIncome, totalExpense, balance);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER — ALERT ZONE (Dashboard)
+// ═══════════════════════════════════════════════════════════════════
+function renderAlertZone(income, expense, balance) {
+  const zone = document.getElementById('alertZone');
+  const now  = new Date();
+  const thisMonth = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+
+  let alerts = [];
+
+  // Check each budget category
+  Object.entries(budgets).forEach(([cat, limit]) => {
+    const spent = transactions
+      .filter(t => t.type === 'expense' && t.category === cat && t.date.startsWith(thisMonth))
+      .reduce((s, t) => s + t.amount, 0);
+    const pct = spent / limit;
+    if (pct >= 1) {
+      alerts.push({ type: 'danger', msg: `🚨 <b>หมวด "${cat}"</b> ใช้เกินงบ! (${fmt(spent)} / ${fmt(limit)})` });
+    } else if (pct >= 0.8) {
+      alerts.push({ type: 'warning', msg: `⚠️ <b>หมวด "${cat}"</b> ใกล้เกินงบ (${Math.round(pct*100)}%)` });
+    }
+  });
+
+  if (balance < 0) {
+    alerts.push({ type: 'danger', msg: `❌ เงินคงเหลือติดลบ! รายจ่ายมากกว่ารายรับ` });
+  }
+
+  zone.innerHTML = alerts.map(a =>
+    `<div class="alert alert-${a.type}"><span class="alert-icon">${a.type==='danger'?'🚨':'⚠️'}</span>${a.msg}</div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER — RECENT LIST
+// ═══════════════════════════════════════════════════════════════════
+function renderRecentList() {
+  const el = document.getElementById('recentList');
+  const recent = transactions.slice(0, 5);
+  if (!recent.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>ยังไม่มีรายการ</p></div>`;
+    return;
+  }
+  el.innerHTML = recent.map(t => `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="width:36px;height:36px;border-radius:10px;background:${t.type==='income'?'var(--income-light)':'var(--expense-light)'};display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">
+        ${t.type==='income'?'💚':'❤️'}
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:600;font-size:0.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.desc)}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">${formatDate(t.date)} · ${t.category}</div>
+      </div>
+      <div class="${t.type==='income'?'amount-income':'amount-expense'}" style="font-size:0.9rem;">
+        ${t.type==='income'?'+':'-'}${fmt(t.amount)}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER — CATEGORY SUMMARY
+// ═══════════════════════════════════════════════════════════════════
+function renderCategorySummary() {
+  const el = document.getElementById('categorySummary');
+  const expenses = transactions.filter(t => t.type === 'expense');
+  if (!expenses.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📂</div><p>ยังไม่มีข้อมูล</p></div>`;
+    return;
+  }
+
+  const byCategory = {};
+  expenses.forEach(t => {
+    byCategory[t.category] = (byCategory[t.category] || 0) + t.amount;
+  });
+
+  const total = Object.values(byCategory).reduce((s, v) => s + v, 0);
+  const sorted = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+
+  el.innerHTML = `<div class="spending-summary">` +
+    sorted.map(([cat, amt]) => {
+      const pct = Math.round((amt / total) * 100);
+      return `
+        <div class="spending-row">
+          <div class="spending-cat">${cat}</div>
+          <div class="spending-bar-wrap"><div class="spending-bar" style="width:${pct}%"></div></div>
+          <div class="spending-pct">${pct}%</div>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);padding-left:110px;margin-top:-6px;font-family:'IBM Plex Mono',monospace;">${fmt(amt)}</div>
+      `;
+    }).join('') +
+  `</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER — TRANSACTION TABLE
+// ═══════════════════════════════════════════════════════════════════
+function renderTxTable() {
+  const filtered = txFilter === 'all' ? transactions :
+                   transactions.filter(t => t.type === txFilter);
+  const tbody = document.getElementById('txBody');
+  document.getElementById('txCount').textContent = `(${filtered.length} รายการ)`;
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📭</div><p>ไม่มีรายการ</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(t => `
+    <tr>
+      <td style="white-space:nowrap;font-size:0.82rem;color:var(--text-secondary);">${formatDate(t.date)}</td>
+      <td style="font-weight:500;">${esc(t.desc)}</td>
+      <td><span class="cat-tag">${t.category}</span></td>
+      <td><span class="badge badge-${t.type}">${t.type==='income'?'💚 รายรับ':'❤️ รายจ่าย'}</span></td>
+      <td style="text-align:right;" class="${t.type==='income'?'amount-income':'amount-expense'}">
+        ${t.type==='income'?'+':'-'}${fmt(t.amount)}
+      </td>
+      <td><button class="btn btn-danger" onclick="removeItem(${t.id})">🗑️</button></td>
+    </tr>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER — CHARTS
+// ═══════════════════════════════════════════════════════════════════
+function renderCharts() {
+  renderBarChart();
+  renderPieChart();
+}
+
+function renderBarChart() {
+  const ctx = document.getElementById('barChart');
+  if (!ctx) return;
+
+  let data = transactions;
+  if (chartPeriod === 'month') {
+    const now = new Date();
+    const ym = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+    data = data.filter(t => t.date.startsWith(ym));
+  } else if (chartPeriod === 'year') {
+    data = data.filter(t => t.date.startsWith(String(new Date().getFullYear())));
+  }
+
+  // Group by month
+  const months = {};
+  data.forEach(t => {
+    const m = t.date.substring(0, 7);
+    if (!months[m]) months[m] = { income: 0, expense: 0 };
+    if (t.type === 'income') months[m].income += t.amount;
+    else months[m].expense += t.amount;
+  });
+
+  const labels   = Object.keys(months).sort();
+  const incomes  = labels.map(m => months[m].income);
+  const expenses = labels.map(m => months[m].expense);
+
+  const thLabels = labels.map(l => {
+    const [y, m] = l.split('-');
+    const thMonth = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][parseInt(m)-1];
+    return thMonth + ' ' + (parseInt(y)+543).toString().slice(-2);
+  });
+
+  if (barChartInst) barChartInst.destroy();
+
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const textColor = isDark ? '#94a3b8' : '#475569';
+  const gridColor = isDark ? '#1e293b' : '#e2e8f0';
+
+  barChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: thLabels.length ? thLabels : ['ไม่มีข้อมูล'],
+      datasets: [
+        {
+          label: 'รายรับ',
+          data: incomes.length ? incomes : [0],
+          backgroundColor: 'rgba(16,185,129,0.75)',
+          borderColor: '#10b981',
+          borderWidth: 2,
+          borderRadius: 6,
+          borderSkipped: false
+        },
+        {
+          label: 'รายจ่าย',
+          data: expenses.length ? expenses : [0],
+          backgroundColor: 'rgba(244,63,94,0.75)',
+          borderColor: '#f43f5e',
+          borderWidth: 2,
+          borderRadius: 6,
+          borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { color: textColor, font: { family: 'Sarabun', size: 12 }, usePointStyle: true } }
+      },
+      scales: {
+        x: { ticks: { color: textColor, font: { family: 'Sarabun', size: 11 } }, grid: { color: gridColor } },
+        y: { ticks: { color: textColor, font: { family: 'IBM Plex Mono', size: 10 }, callback: v => '฿'+v.toLocaleString() }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+
+function renderPieChart() {
+  const ctx = document.getElementById('pieChart');
+  if (!ctx) return;
+
+  let data = transactions.filter(t => t.type === 'expense');
+  if (chartPeriod === 'month') {
+    const now = new Date();
+    const ym = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+    data = data.filter(t => t.date.startsWith(ym));
+  } else if (chartPeriod === 'year') {
+    data = data.filter(t => t.date.startsWith(String(new Date().getFullYear())));
+  }
+
+  const byCategory = {};
+  data.forEach(t => { byCategory[t.category] = (byCategory[t.category] || 0) + t.amount; });
+
+  const labels = Object.keys(byCategory);
+  const values = Object.values(byCategory);
+
+  const palette = [
+    '#6366f1','#f43f5e','#10b981','#f59e0b','#3b82f6',
+    '#8b5cf6','#ec4899','#14b8a6','#f97316','#64748b'
+  ];
+
+  if (pieChartInst) pieChartInst.destroy();
+
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const textColor = isDark ? '#94a3b8' : '#475569';
+
+  pieChartInst = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels.length ? labels : ['ไม่มีข้อมูล'],
+      datasets: [{
+        data: values.length ? values : [1],
+        backgroundColor: palette,
+        borderWidth: 2,
+        borderColor: isDark ? '#1a2235' : '#ffffff',
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: { color: textColor, font: { family: 'Sarabun', size: 12 }, usePointStyle: true, padding: 14 }
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => ' ' + ctx.label + ': ฿' + ctx.parsed.toLocaleString()
+          }
+        }
+      },
+      cutout: '58%'
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER — BUDGET
+// ═══════════════════════════════════════════════════════════════════
+function renderBudget() {
+  const now = new Date();
+  const thisMonth = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  const wrap = document.getElementById('budgetProgressWrap');
+  const alertsEl = document.getElementById('budgetAlerts');
+
+  if (!Object.keys(budgets).length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">🎯</div><p>ยังไม่ได้ตั้งงบประมาณ</p></div>`;
+    alertsEl.innerHTML = '';
+    return;
+  }
+
+  let alertHtml = '';
+  let html = '';
+
+  Object.entries(budgets).forEach(([cat, limit]) => {
+    const spent = transactions
+      .filter(t => t.type === 'expense' && t.category === cat && t.date.startsWith(thisMonth))
+      .reduce((s, t) => s + t.amount, 0);
+    const remaining = limit - spent;
+    const pct = Math.min((spent / limit) * 100, 100);
+    const statusClass = pct >= 100 ? 'danger' : pct >= 80 ? 'warning' : 'safe';
+    const statusText = pct >= 100
+      ? `🚨 เกินงบ ${fmt(Math.abs(remaining))}`
+      : pct >= 80
+      ? `⚠️ เหลือ ${fmt(remaining)} (ใกล้เต็ม)`
+      : `✅ เหลือ ${fmt(remaining)}`;
+
+    if (pct >= 100) {
+      alertHtml += `<div class="alert alert-danger"><span class="alert-icon">🚨</span>หมวด "<b>${cat}</b>" ใช้เงินเกินงบประมาณ ${fmt(Math.abs(remaining))}</div>`;
+    } else if (pct >= 80) {
+      alertHtml += `<div class="alert alert-warning"><span class="alert-icon">⚠️</span>หมวด "<b>${cat}</b>" ใกล้เต็มงบ (${Math.round(pct)}%)</div>`;
+    }
+
+    html += `
+      <div class="budget-item">
+        <div class="budget-item-header">
+          <div class="budget-item-name">${cat}</div>
+          <div class="budget-item-amounts">${fmt(spent)} / ${fmt(limit)}</div>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill ${statusClass}" style="width:${pct}%"></div>
+        </div>
+        <div class="budget-status ${statusClass}">${statusText}</div>
+      </div>
+    `;
+  });
+
+  alertsEl.innerHTML = alertHtml;
+  wrap.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  CHECK BUDGET ALERT (on add)
+// ═══════════════════════════════════════════════════════════════════
+function checkBudgetAlert(newItem) {
+  if (newItem.type !== 'expense') return;
+  const cat = newItem.category;
+  if (!budgets[cat]) return;
+
+  const now = new Date();
+  const thisMonth = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+
+  const totalSpent = transactions
+    .filter(t => t.type === 'expense' && t.category === cat && t.date.startsWith(thisMonth))
+    .reduce((s, t) => s + t.amount, 0);
+
+  const limit = budgets[cat];
+
+  if (totalSpent >= limit) {
+    document.getElementById('modalTitle').textContent = '🚨 ใช้เงินเกินงบ!';
+    document.getElementById('modalMsg').innerHTML =
+      `หมวด <b>"${cat}"</b> เดือนนี้<br>ใช้ไปแล้ว <b>${fmt(totalSpent)}</b> จากงบ <b>${fmt(limit)}</b><br><br>เกินงบ <b>${fmt(totalSpent - limit)}</b>`;
+    document.getElementById('budgetModal').classList.add('show');
+  } else if (totalSpent >= limit * 0.8) {
+    showToast(`⚠️ หมวด "${cat}" ใกล้เต็มงบ (${Math.round(totalSpent/limit*100)}%)`, 'warning');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════════════════════════
+function closeModal() {
+  document.getElementById('budgetModal').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  FILTER
+// ═══════════════════════════════════════════════════════════════════
+function setFilter(val, btn) {
+  txFilter = val;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTxTable();
+}
+
+function setChartPeriod(val, btn) {
+  chartPeriod = val;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCharts();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function fmt(n) {
+  return '฿' + Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const day = d.getDate();
+  const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const year = d.getFullYear() + 543;
+  return `${day} ${months[d.getMonth()]} ${year}`;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function updateMonthBadge() {
+  const now = new Date();
+  const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+                  'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const el = document.getElementById('currentMonthBadge');
+  if (el) el.textContent = months[now.getMonth()] + ' ' + (now.getFullYear()+543);
+}
+
+function showToast(msg, type='success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(40px)'; toast.style.transition = '0.3s ease'; }, 2500);
+  setTimeout(() => toast.remove(), 2900);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  KEYBOARD SHORTCUT (Enter on amount field)
+// ═══════════════════════════════════════════════════════════════════
+document.getElementById('inputAmount').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addItem();
+});
+document.getElementById('inputDesc').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addItem();
+});
+
+// Close modal on overlay click
+document.getElementById('budgetModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ─── START ───
+init();
+</script>
+</body>
+</html>
